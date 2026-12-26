@@ -2,13 +2,18 @@
 from flask import Flask, render_template, request
 import tensorflow as tf
 import numpy as np
+from huggingface_hub import hf_hub_download
 from PIL import Image
 
 app = Flask(__name__)
 
-model = tf.keras.models.load_model(
-    "models/multi_crop_disease_model.keras"
+model_path = hf_hub_download(
+    repo_id="yazhisai/ai-crop-disease-model",
+    filename="multi_crop_disease_model.keras",
+    repo_type="model"
 )
+
+model = tf.keras.models.load_model(model_path)
 
 classes = [
     "Pepper__bell___Bacterial_spot",
