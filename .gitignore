@@ -1,0 +1,7 @@
+.venv-linux/
+venv/
+__pycache__/
+*.pyc
+dataset/
+models/*.keras
+*.swp
