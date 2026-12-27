@@ -1,7 +1,7 @@
 
 from flask import Flask, render_template, request
-import tensorflow as tf
 import numpy as np
+from ai_edge_litert.interpreter import Interpreter
 from huggingface_hub import hf_hub_download
 from PIL import Image
 
@@ -9,11 +9,15 @@ app = Flask(__name__)
 
 model_path = hf_hub_download(
     repo_id="yazhisai/ai-crop-disease-model",
-    filename="multi_crop_disease_model.keras",
+    filename="multi_crop_disease_model.tflite",
     repo_type="model"
 )
 
-model = tf.keras.models.load_model(model_path)
+interpreter = Interpreter(model_path=model_path)
+interpreter.allocate_tensors()
+
+input_details = interpreter.get_input_details()
+output_details = interpreter.get_output_details()
 
 classes = [
     "Pepper__bell___Bacterial_spot",
@@ -54,12 +58,24 @@ def home():
                 image = Image.open(file).convert("RGB")
                 image = image.resize((224, 224))
 
-                image_array = np.array(image)
-                image_array = np.expand_dims(image_array, axis=0)
+                image_array = np.array(
+                    image, dtype=np.float32
+                )
+                image_array = np.expand_dims(
+                    image_array, axis=0
+                )
 
-                result = model.predict(image_array, verbose=0)[0]
+                interpreter.set_tensor(
+                    input_details[0]["index"],
+                    image_array
+                )
 
-                # Get highest prediction
+                interpreter.invoke()
+
+                result = interpreter.get_tensor(
+                    output_details[0]["index"]
+                )[0]
+
                 predicted_index = int(np.argmax(result))
                 prediction = classes[predicted_index]
 
@@ -67,7 +83,6 @@ def home():
                     float(result[predicted_index]) * 100, 2
                 )
 
-                # Display top 5 predictions in terminal
                 print("\nUploaded:", file.filename)
                 print("TOP 5 PREDICTIONS:")
 
@@ -78,7 +93,6 @@ def home():
                         "%"
                     )
 
-                # Identify crop
                 if prediction.startswith("Tomato"):
                     crop = "Tomato"
                     disease_name = prediction[len("Tomato_"):]
@@ -94,14 +108,12 @@ def home():
                 disease = disease_name.replace("__", " ")
                 disease = disease.replace("_", " ").strip()
 
-                # Status
                 status = (
                     "Healthy Leaf"
                     if "healthy" in prediction.lower()
                     else "Disease Detected"
                 )
 
-                # Disease descriptions
                 descriptions = {
                     "healthy": "The model classified this leaf as healthy.",
                     "Early_blight": "Early blight may cause brown spots on leaves.",

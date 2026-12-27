@@ -1,6 +1,6 @@
-tensorflow
 Flask
 numpy
 Pillow
 gunicorn
 huggingface_hub
+ai-edge-litert

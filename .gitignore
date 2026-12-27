@@ -5,3 +5,4 @@ __pycache__/
 dataset/
 models/*.keras
 *.swp
+models/*.tflite
